@@ -108,3 +108,29 @@ For some application controllers, it will be necessary to have the templating en
 #### Enable routing cache ####
 
 For performance, this option is enabled by default. Leynos will use the memory store to cache its own routing groups to avoid re-instantiating them upon every execution. For developers it is convenient to disable this option within development environments to test new routing group settings. This eliminates the need to flush the memory store every time routing settings are changed.
+
+## Routing configuration - Groups ##
+
+With installation and general configuration set, the last component is the heart of the application's Leynos-specific settings: the routing configuration. Collections of routing groups define all the valid routes that the application is designed to handle. These groups are listed in the routing map setting in the configuration.
+
+The library provides a [`SampleGroup`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/config/groups/SampleGroup.php) class that heavily documents how to define a routing group. Groups must extend the abstract [`Group`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Group.php) class, and be defined in the routing map to become accessible.
+
+### Option overrides ###
+
+As seen in the sample, the overrides array tracks the values to be consumed for the effective options of the group. Refer to the configuration options section for details on all options that can be overridden here.
+
+### Global controllers ###
+
+Groups inherit a method called `globalControllers` which dictates a list of controllers that must run regardless of which route of the defined group is summoned before the actual route's controllers are engaged. This serves as a convenience in case the assortment of like routes have a common "dependency" in terms of controller logic. For example, using this feature would be useful for a custom session authentication enforcement paradigm for the routing group.
+
+By default this method returns nothing. The equivalent effect would be realised by defining the same series of controllers for every single route in the group manually.
+
+## Routing configuration - Routes ##
+
+Groups consist of routes, thus the majority of the group class is its constructor defining all routes for it. As the sample demonstrates, this is achieved by defining new [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) instances and adding them to the group via the `addRoute` method. This section will cover the different settings available for [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) objects.
+
+### Declaring a new route ###
+
+All routes must begin with a new [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) object. To instantiate a route, a name and controller list must be provided. The name corresponds to the route name portion of the request that will summon the route being defined. The controller list must be an array of zero or more [`Controller`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/controller/Controller.php) class names.
+
+Leynos will provide common inputs for each controller automatically, including references to the memory store and request variables, and all defined databases. Furthermore, any output from a previous controller during the execution phase will carry over as input for all subsequent controllers, a flow occasionally known as piping. Lastly, before the controller series is engaged, any inputs explicitly defined for this route will be applied to the controller inputs, whether they are static values or mappings.
