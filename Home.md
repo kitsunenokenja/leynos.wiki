@@ -51,9 +51,29 @@ At this point Leynos should be successfully installed and ready for execution wi
 
 ## Configuration ##
 
-Without a proper configuration, the installation of Leynos is ultimately incomplete. It is strongly recommended to also refer to the library's `Config` class and default `SampleConfiguration` class for verbose details. Only additional explantory notes will be listed in this wiki as the configuration details are documented in the library's code already.
+Without a proper configuration, the installation of Leynos is ultimately incomplete. It is strongly recommended to also refer to the library's `Config` class and default `SampleConfiguration` class for verbose details. Only additional explantory notes will be listed in this wiki as the configuration details are documented in the library's code already. **Some configuration options are not verbosely explained here. Please review the source code accordingly to become familiar with all available options.**
 
 If creating a configuration for the first time, it's suggested to start with a copy of the `SampleConfiguration` class. Note that it is necessary to use an extension of the abstract `Config` class. Define all settings in the constructor function and define the abstract methods `isAuthenticated` and `setUserStoreNamespace` to complete the configuration.
+
+### Routing map ###
+
+As explained in the `SampleConfiguration`, the routing map is an array that defines which routing groups exist as well as their aliases. Due to this aliasing via the array keys, there is no requirement to make the mapped group name match the actual routing group class name. Furthermore, it would be possible to assign multiple different keys to the same routing group class to effectively have multiple valid routing groups to the same set of routes, if desired. All values of this array must be names of `Group` class extensions.
+
+Grouping routes is not only a convenience to collect similar routes together but also to have group-specific options universally apply to all the routes inhabiting that group.
+
+### Autoloaders ###
+
+The configuration permits any number of additional closures to serve as additional autoloader registration routines that Leynos will attempt when resolving class imports in your application at runtime. There is no functional advantage to using this definition over the bootstrap's declaration for autoloaders, although within the configuration, it would be possible to have different registrations across multiple environments.
+
+Overall the purpose of allowing variable closures to be added here is to facilitate autoloading support for additional libraries for the application that are not detected via the default autoloading logic defined in the bootstrap. A prime example is adding the pseudo-namespacing/file system translation for older PHP libraries that did not use proper namespaces
+
+### Defining the abstract functions ###
+
+Two key methods are left abstract intentionally to preserve the maximum flexibility within Leynos. The application has no restriction against its design, and in particular in this case, checking for authenticated users and resolving memory store key namespaces.
+
+The `isAuthenticated` method takes a `Session` memory store reference as an argument. Use the contents of `Session` accordingly to determine whether the user is authenticated and return the boolean result of this observation. The sample provides a simple primitive value check though it may be more common for applications to store an object in session to be used here.
+
+The `setUserStoreNamespace` method also takes a `Session` memory store reference as an argument. The objective of this routine is to return the key prefix that will serve as a user-specific namespace for the currently authenticated user. This logic will indeed behave very similiarly to the cache namespace option in the general configuration. This function allows Leynos to interact with the application's memory store and safely store and retrieve keys accessible only to a single user, specific to that user. In the provided sample, the ID of the user is returned as the prefix as it is a unique value, and ideal for this purpose.
 
 ### Multiple environments ###
 
