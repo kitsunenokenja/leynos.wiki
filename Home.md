@@ -67,6 +67,16 @@ The configuration permits any number of additional closures to serve as addition
 
 Overall the purpose of allowing variable closures to be added here is to facilitate autoloading support for additional libraries for the application that are not detected via the default autoloading logic defined in the bootstrap. A prime example is adding the pseudo-namespacing/file system translation for older PHP libraries that did not use proper namespaces
 
+### Database connections ###
+
+The PDO settings array defines any number of connection settings for any database that PHP's PDO layer can interface with. It is recommended to assign the key of `default` to the primary database for the application. As a convenience, Leynos controllers do not require specifying a key to select a database and resorts to the definition of `default` in this array. Consequently this key is not required. All other databases will need to be referred to by the appropriate key as defined in this array within Leynos controllers. Values of this array must be instances of `PDOSettings` objects. These objects simply store the PDO DSN string, username, and password values. Connections are always lazy-loaded to avoid tying up the resource pool for execution paths that do not require connections to be opened. Leynos automatically engages PDO initialisation as needed without special steps to be taken within application controllers.
+
+### Cache namespace ###
+
+The cache namespace is a hard-coded string prefix to attach to all memory store keys used by the application. For environments with dedicated memory stores, this prefix is entirely optional. Its purpose is to facilitate the segregation of environments of the same application that are accessing the same memory store to power each of those instances. Therefore it is entirely possible to have multiple environmental instances of the application all on the same web server, using the same memory store provider, and same database server, without any interference from one another.
+
+If in doubt, define a unique value for this option for each configuration.
+
 ### Defining the abstract functions ###
 
 Two key methods are left abstract intentionally to preserve the maximum flexibility within Leynos. The application has no restriction against its design, and in particular in this case, checking for authenticated users and resolving memory store key namespaces.
@@ -80,3 +90,21 @@ The `setUserStoreNamespace` method also takes a `Session` memory store reference
 Commonly, applications have variations across environments, such as development, testing, production, and so forth. Using the language's natural inheritance model, setting up configuration variations accordingly is simple. Define a common base which contains all shared setting assignments across all environments as the original extension of the abstract `Config` class, and define extensions of this new class accordingly for each environment that requires its own, overridding values as needed. The prime example for establishing such an override structure is to define different connection settings for databases for the different environments.
 
 With multiple extensions of `Config` created in this way, a basic conditional sequence can be added to the bootstrap script to decide which one to load. By doing so it is not necessary to make code changes to have Leynos boot with different configurations across any environments for the application. *(A popular technique for identifying which environment Leynos is running in is to use the web server configuration to supply an environment variable for PHP itself which can be checked by inspecting a new custom key provided in the $_ENV super-global. See web server vendor documentation and PHP documentation for further details.)*
+
+### Configuration options ###
+
+The `Options` class has its own dedicated series of options segregated from the mix of ordinary settings by design. This approach allows routing groups to specify their own overrides for options whereas the other settings of the configuration are permanent. **Note that even if no overrides of the default definition of these options is required, the application configuration must still supply a valid instance.**
+
+#### Session required option ####
+
+This option works in tandem with the login route setting for this class. Although it's possible to protect the *entire* application with this option, it is mainly designed to apply to specific routing groups. When enabled, Leynos will require the user to be authenticated before considering executing the requested route. If the user is not authenticated, the fallback route designated by the login route setting will be executed.
+
+It is not required to ever activate this function to have a one or more routes behave in this way in the application. Leynos leaves this flexibility up to the appliation designer, in case the behaviour as provided by this library is not satisfactory or too restrictive. Using controllers exclusively to create this effect is always an option.
+
+#### Enable template engine option ####
+
+For some application controllers, it will be necessary to have the templating engine available in advance. For example controllers may need to collect the templating engine's output of an XML template for building a SOAP API. In any case, enabling this option will cause Leynos to provide access to the templating engine to controllers within their own scope. This is ordinarily not necessary in most applications and the option is deactivated by default. Therefore it is recommended to only activate this via group overrides.
+
+#### Enable routing cache ####
+
+For performance, this option is enabled by default. Leynos will use the memory store to cache its own routing groups to avoid re-instantiating them upon every execution. For developers it is convenient to disable this option within development environments to test new routing group settings. This eliminates the need to flush the memory store every time routing settings are changed.
