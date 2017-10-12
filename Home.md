@@ -149,6 +149,16 @@ A static value is not a reference to a value defined as `static`; rather it is a
 
 Mapped values are values that come from a memory store, or request, and may not necessarily exist. Variables defined here that don't exist will cause `null` to be passed as their value into the controllers. Use the `addStoreInput` method to define which variables to pull from which memory stores for the route's controllers. This implicitly allows aliasing of these variables; the names of the variables from the memory stores do not need to be identical to their names as provided to the controllers.
 
+### Defining an output map ###
+
+By default output maps aren't assigned to routes. In the absence of an output map, Leynos will automatically provide all generated outputs cumulatively from all controllers and make them available for the handler of the view layer. An output map is declared as an array containing keys matching variable names in the existing collection of outputs, and values bearing the aliases to be used for the view layer. Note that because controllers do not necessarily guarantee which outputs they will emit, an output map safely assignes null to any variables not registered in the original data output set.
+
+The map option is chiefly designed to provide solutions to two problems with the default behaviour of pushing all accumulated outputs to the view.
+
+Firstly, it increases the portability of code between controllers and templates. Templates will ordinarily expect incoming values with specific names, and not all controllers that may provide output to templates across different routes that do not necessarily subscribe to the same naming conventions (likely, intentionally so). The output map can alias everything in the collection of outputs to address this problem.
+
+Secondly, the JSON view, in particular, does not perform processing in a selective way with the outputs. This means any output generated will be sent to the client directly. This presents a data leak issue where sensitive data cannot be withheld (unless perhaps a controller is added to the sequence to explicitly destroy values for certain keys as a workaround). Any values not remapped in the output map are effectively suppressed, and will not be available in the view layer. Rather than intentionally register frivolous controllers, this function is an ideal way to control JSON responses in a desirable manner.
+
 ### Route aliasing ###
 
 If needed, a route may bear any number of additional aliases to itself. This allows different route names in the request to refer to the same exact route definition without forcing Leynos to trigger a redirection to the client, although as one would expect, that approach is also permitted by explicit declarations of other routes to behave as such.
