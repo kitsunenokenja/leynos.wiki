@@ -119,9 +119,9 @@ The library provides a [`SampleGroup`](https://github.com/kitsunenokenja/leynos/
 
 As seen in the sample, the overrides array tracks the values to be consumed for the effective options of the group. Refer to the configuration options section for details on all options that can be overridden here.
 
-### Global controllers ###
+### Global controller slices ###
 
-Groups inherit a method called `globalControllers` which dictates a list of controllers that must run regardless of which route of the defined group is summoned before the actual route's controllers are engaged. This serves as a convenience in case the assortment of like routes have a common "dependency" in terms of controller logic. For example, using this feature would be useful for a custom session authentication enforcement paradigm for the routing group.
+Groups inherit a method called `globalSlices` which dictates a list of controller slices that must run regardless of which route of the defined group is summoned before the actual route's controllers are engaged. This serves as a convenience in case the assortment of like routes have a common "dependency" in terms of controller logic. For example, using this feature would be useful for a custom session authentication enforcement paradigm for the routing group.
 
 By default this method returns nothing. The equivalent effect would be realised by defining the same series of controllers for every single route in the group manually.
 
@@ -129,13 +129,13 @@ By default this method returns nothing. The equivalent effect would be realised 
 
 Groups consist of routes, thus the majority of the group class is its constructor defining all routes for it. As the sample demonstrates, this is achieved by defining new [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) instances and adding them to the group via the `addRoute` method. This section will cover the different settings available for [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) objects.
 
-Leynos will provide common inputs for each controller automatically, including references to the memory store and request variables, and all defined databases. If the template engine option is enabled, a reference to that will be included as well. Otherwise, that reference will be null.
+Leynos will provide common inputs for each controller automatically, including references to the memory store and request variables, and all defined databases. If the template engine option is enabled, a reference to that will be included as well. Otherwise, that reference will be null. All other inputs to be loaded into the controller are dictated by an input map and store input map.
 
-Furthermore, any output from a previous controller during the execution phase will carry over as input for all subsequent controllers, a flow occasionally known as piping. Lastly, before the controller series is engaged, any inputs explicitly defined for this route will be applied to the controller inputs, whether they are static values or mappings.
+Furthermore, any output from a previous controller during the execution phase will carry over as input for all subsequent controllers, a flow occasionally known as piping, by default only. The definition of an output map will override this behaviour, controlling what shall be ultimately emitted regardless what the controller itself yielded. Lastly, before the controller series is engaged, any inputs explicitly defined for this route will be applied to the controller inputs, whether they are static values or mappings.
 
 ### Declaring a new route ###
 
-All routes must begin with a new [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) object. To instantiate a route, a name and controller list must be provided. The name corresponds to the route name portion of the request that will summon the route being defined. The controller list must be an array of zero or more [`Controller`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/controller/Controller.php) class names.
+All routes must begin with a new [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php) object. To instantiate a route, a name and slice list must be provided. The name corresponds to the route name portion of the request that will summon the route being defined. The slice list must be an array of zero or more [`Slice`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/controller/Slice.php) class names.
 
 ### Request method ###
 
@@ -143,15 +143,15 @@ By default all routes are designated to handle requests associated to their name
 
 ### Declaring inputs ###
 
-There are two ways to define inputs for a [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php): static values and mapping.
+There are two ways to define inputs for a [`Route`](https://github.com/kitsunenokenja/leynos/blob/master/leynos/route/Route.php): through the input map and through the store input map.
 
-A static value is not a reference to a value defined as `static`; rather it is a constant value. Typically routes that should have fixed constant values supplied to them, such as to serve as toggle switches to alter controller behaviour, or to be passed to templates to avoid magic number references, will have calls to the `addInput` method to provide these values.
+Typically routes that should have fixed constant values supplied to them, such as to serve as toggle switches to alter controller behaviour, or to be passed to templates to avoid magic number references, will have entries in the standard input map to have those values supplied.
 
-Mapped values are values that come from a memory store, or request, and may not necessarily exist. Variables defined here that don't exist will cause `null` to be passed as their value into the controllers. Use the `addStoreInput` method to define which variables to pull from which memory stores for the route's controllers. This implicitly allows aliasing of these variables; the names of the variables from the memory stores do not need to be identical to their names as provided to the controllers.
+Values that come from a memory store, or request, are channeled into the controller with a store input map definition; these values may not necessarily exist, and Leynos will safely pass `null` in those cases. Mapped variables in the store input map may be aliased. The greatest benefit of having this designation available is to avoid naming collisions, and to boost the flexibility of a given controller regardless of what names it is expecting for input. A classic example of this beneficial trait is different form submissions using differing names out of necessity, that need to run the same controller for submission processing, may have the inherent naming conflict resolved via aliasing.
 
 ### Defining an output map ###
 
-By default output maps aren't assigned to routes. In the absence of an output map, Leynos will automatically provide all generated outputs cumulatively from all controllers and make them available for the handler of the view layer. An output map is declared as an array containing keys matching variable names in the existing collection of outputs, and values bearing the aliases to be used for the view layer. Note that because controllers do not necessarily guarantee which outputs they will emit, an output map safely assignes null to any variables not registered in the original data output set.
+By default output maps aren't assigned to routes. In the absence of a route output map, Leynos will automatically provide all generated outputs cumulatively from all controllers, whether naturally or by output map designation, and make them available for the handler of the view layer. A route output map is declared as an array containing keys matching variable names in the existing collection of outputs, and values bearing the aliases to be used for the view layer. Note that because controllers do not necessarily guarantee which outputs they will emit, an output map safely assignes null to any variables not registered in the original data output set.
 
 The map option is chiefly designed to provide solutions to two problems with the default behaviour of pushing all accumulated outputs to the view.
 
@@ -165,20 +165,16 @@ If needed, a route may bear any number of additional aliases to itself. This all
 
 Aliasing obeys the request method of the route i.e. aliases for a GET route will all be GET aliases; those for POST routes will only be POST aliases.
 
-### Template selection ###
-
-Most routes will need to return with an HTML response, and consequently a reference to how to render the view for the route is simply determined by selecting a template file with `setTemplate`. This value will be supplied to the corresponding template engine as defined in the application configuration in order to render the view.
-
-Defining a template has no effect if the resulting behaviour for the route cannot be anything other than a redirection response.
-
 ### Permission tokens ###
 
-Routes may be protected with permission tokens. Session authentication checks are done to ensure a user is authenticated at all, but those checks cannot determine whether an authenticated user has the privilege to execute a valid route. Using permission tokens, this level of protection may be enforced. If no permission token is defined, any user may summon the route being defined. With a token, the user must have the corresponding value of this token attributed, or Leynos will raise an error upon the request of the route.
+Routes may be protected with permission tokens. Session authentication checks are done to ensure a user is authenticated at all, but those checks cannot determine whether an authenticated user has the privilege to execute a valid route. Using permission tokens, this level of protection may be enforced, effectively establishing a layer of authorisation. If no permission token is defined, any user may summon the route being defined. With a token, the user must have the corresponding value of this token attributed, or Leynos will raise an error upon the request of the route.
 
 This feature allows application developers to design parts of their system to be protected from underprivileged users.
 
-### Redirection responses ###
+### Exit state maps and responding ###
 
-Some routes may, or must, respond via a redirection. This will trigger an appropriate HTTP response to the client to direct it to another destination. This is also ideal for building POST handlers that obey the [PRG paradigm](https://en.wikipedia.org/wiki/Post/Redirect/Get).
+Slices, especially in chains, may each have an exit state map. Any number of states may be defined along with their response type, render or redirect, and their corresponding action argument. Only the final slice must have an exit state map, or Leynos will safely raise an error to reflect it is unable to continue. Unlike the original version of Leynos which only allowed a single declaration of response overall for the entire execution chain, slices and their exit state maps allow heavily customisable responding logic. It is now possible, for example, to handle failure differently for each and every slice in the chain, or perhaps to respond with an early redirect, aborting the chain sequence midway intentionally.
 
-Two methods are available to trigger redirections. Use `setRedirectRoute` to declare the subsequent fully qualified route when the execution has completed, and/or `setFailureRoute` for when execution fails. Execution success is only when all controllers in the route's sequence exit properly; execution failure is when any controller in the sequence exits in failure, causing the sequence to be broken immediately.
+Render responses will trigger control transfer to the view layer. The action argument is a template path for HTML rendering.
+
+Redirect responses will trigger an appropriate HTTP response to the client to direct it to another destination. This is also ideal for building POST handlers that obey the [PRG paradigm](https://en.wikipedia.org/wiki/Post/Redirect/Get). Note that route output maps are not processed as redirection takes precedence.
